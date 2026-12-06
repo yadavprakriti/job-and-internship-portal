@@ -16,8 +16,6 @@ r.get('/', async (req, res, next) => {
 
     const { q, location, type, category, skill } = req.query;
 
-    // Search by role, company, description, location,
-    // category or skills
     if (q?.trim()) {
       const searchRegex = new RegExp(escapeRegex(q.trim()), 'i');
 
@@ -31,7 +29,6 @@ r.get('/', async (req, res, next) => {
       ];
     }
 
-    // Location filter
     if (location?.trim()) {
       filter.location = {
         $regex: escapeRegex(location.trim()),
@@ -39,12 +36,10 @@ r.get('/', async (req, res, next) => {
       };
     }
 
-    // Job type filter
     if (type && type !== 'All') {
       filter.type = type;
     }
 
-    // Category filter
     if (category && category !== 'All') {
       filter.category = {
         $regex: `^${escapeRegex(category.trim())}$`,
@@ -52,7 +47,6 @@ r.get('/', async (req, res, next) => {
       };
     }
 
-    // Skills filter
     if (skill?.trim()) {
       filter.skills = {
         $regex: escapeRegex(skill.trim()),
@@ -91,7 +85,7 @@ r.get(
   }
 );
 
-// POST: Create a job
+// POST: Create a job - automatically approved
 r.post(
   '/',
   protect,
@@ -102,7 +96,12 @@ r.post(
         title,
         company,
         location,
-        description
+        description,
+        type,
+        category,
+        requirements,
+        salary,
+        skills
       } = req.body;
 
       if (!title || !company || !location || !description) {
@@ -112,8 +111,17 @@ r.post(
       }
 
       const job = await Job.create({
-        ...req.body,
-        postedBy: req.user.id
+        title,
+        company,
+        location,
+        description,
+        type,
+        category,
+        requirements,
+        salary,
+        skills,
+        postedBy: req.user.id,
+        status: 'approved'
       });
 
       res.status(201).json({ job });
